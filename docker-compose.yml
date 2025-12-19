@@ -1,0 +1,100 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: smpf-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: portfolio_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - portfolio-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Backend - FastAPI
+  backend:
+    build:
+      context: ./apps/SMPF-BE
+      dockerfile: Dockerfile
+    container_name: smpf-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/portfolio_db
+      - DEBUG=True
+      - CORS_ORIGINS=["http://localhost:3010","http://frontend:3000"]
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./apps/SMPF-BE:/app
+      - /app/__pycache__
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - portfolio-network
+    command: uvicorn app.main:socket_app --host 0.0.0.0 --port 8000 --reload --reload-include '*.py'
+
+  # Lambda Functions
+  lambda:
+    build:
+      context: ./apps/SMPF-LD
+      dockerfile: Dockerfile
+    container_name: smpf-lambda
+    ports:
+      - "9000:9000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/portfolio_db
+      - PORT=9000
+      - NODE_ENV=development
+    volumes:
+      - ./apps/SMPF-LD:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - portfolio-network
+    command: node --watch index.js
+
+  # Frontend - TanStack Start
+  frontend:
+    build:
+      context: ./apps/SMPF-FE
+      dockerfile: Dockerfile
+    container_name: smpf-frontend
+    ports:
+      - "3010:3000"
+      - "24678:24678"  # Vite HMR port
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=http://localhost:8000
+      - VITE_LAMBDA_URL=http://localhost:9000
+      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
+    volumes:
+      - ./apps/SMPF-FE:/app
+      - /app/node_modules
+      - /app/.output
+      - /app/.vinxi
+    depends_on:
+      - backend
+      - lambda
+    networks:
+      - portfolio-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  portfolio-network:
+    driver: bridge
+

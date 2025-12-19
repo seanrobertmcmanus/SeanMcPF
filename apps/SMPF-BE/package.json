@@ -1,0 +1,13 @@
+{
+  "name": "smpf-be",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FastAPI Backend for Portfolio",
+  "scripts": {
+    "dev": "uvicorn app.main:app --reload",
+    "migrate": "alembic upgrade head",
+    "migrate:create": "alembic revision --autogenerate -m",
+    "migrate:down": "alembic downgrade -1"
+  }
+}
+

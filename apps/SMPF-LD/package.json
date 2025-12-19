@@ -1,0 +1,24 @@
+{
+  "name": "smpf-ld",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lambda Functions for Portfolio",
+  "scripts": {
+    "dev": "node --watch index.js",
+    "build": "echo 'Build complete'",
+    "lint": "eslint .",
+    "test": "echo 'No tests yet'"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "pg": "^8.11.3",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.131",
+    "@types/node": "^20.10.6",
+    "eslint": "^8.56.0"
+  }
+}
+

@@ -1,0 +1,23 @@
+services:
+  lambda:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smpf-ld-dev
+    ports:
+      - "9000:9000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/portfolio_db
+      - PORT=9000
+      - NODE_ENV=development
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: node --watch index.js
+    networks:
+      - portfolio-network
+
+networks:
+  portfolio-network:
+    driver: bridge
+
